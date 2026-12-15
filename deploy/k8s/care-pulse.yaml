@@ -1,0 +1,146 @@
+# Care Pulse — Kubernetes manifests (Rancher-compatible plain YAML)
+# Apply with: kubectl apply -f care-pulse.yaml
+# Secrets are referenced (not embedded): create `care-pulse-api-secrets`
+# in the namespace first (DATABASE_URL, SECRET_KEY_BASE, S3_BUCKET,
+# SQS_QUEUE_URL, KAFKA_BROKERS, optional LocalStack endpoint overrides).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: care-pulse
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-pulse-api
+  namespace: care-pulse
+  labels: { app: care-pulse-api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: care-pulse-api }
+  template:
+    metadata:
+      labels: { app: care-pulse-api }
+    spec:
+      containers:
+        - name: api
+          image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/care-pulse-api:latest  # pin to the pushed SHA for rollback-ability
+          ports: [{ containerPort: 4000 }]
+          env:
+            - name: AUTH_REQUIRED
+              value: "true"
+            - name: KAFKA_ENABLED
+              value: "true"
+            - name: REPORTS_ENABLED
+              value: "true"
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: care-pulse-api-secrets, key: database_url } }
+            - name: SECRET_KEY_BASE
+              valueFrom: { secretKeyRef: { name: care-pulse-api-secrets, key: secret_key_base } }
+            - name: S3_BUCKET
+              valueFrom: { secretKeyRef: { name: care-pulse-api-secrets, key: s3_bucket } }
+            - name: SQS_QUEUE_URL
+              valueFrom: { secretKeyRef: { name: care-pulse-api-secrets, key: sqs_queue_url } }
+            - name: KAFKA_BROKERS
+              valueFrom: { secretKeyRef: { name: care-pulse-api-secrets, key: kafka_brokers } }
+          resources:
+            requests: { cpu: 250m, memory: 384Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 4000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 4000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-pulse-api
+  namespace: care-pulse
+spec:
+  selector: { app: care-pulse-api }
+  ports:
+    - port: 80
+      targetPort: 4000
+      name: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: care-pulse-web
+  namespace: care-pulse
+  labels: { app: care-pulse-web }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: care-pulse-web }
+  template:
+    metadata:
+      labels: { app: care-pulse-web }
+    spec:
+      containers:
+        - name: web
+          image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/care-pulse-web:latest  # pin to the pushed SHA
+          ports: [{ containerPort: 80 }]
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          readinessProbe:
+            httpGet: { path: /care-pulse/, port: 80 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: care-pulse-web
+  namespace: care-pulse
+spec:
+  selector: { app: care-pulse-web }
+  ports:
+    - port: 80
+      targetPort: 80
+      name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: care-pulse
+  namespace: care-pulse
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: care-pulse-api, port: { number: 80 } } }
+          - path: /socket
+            pathType: Prefix
+            backend: { service: { name: care-pulse-api, port: { number: 80 } } }
+          - path: /healthz
+            pathType: Prefix
+            backend: { service: { name: care-pulse-api, port: { number: 80 } } }
+          - path: /care-pulse
+            pathType: Prefix
+            backend: { service: { name: care-pulse-web, port: { number: 80 } } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: care-pulse-api
+  namespace: care-pulse
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: care-pulse-api }
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }

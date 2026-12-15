@@ -1,0 +1,39 @@
+# Care Pulse API — Elixir/Phoenix release image.
+# Build:  docker build -f docker/Dockerfile.api -t care-pulse-api .
+# Run:    see docker-compose.yml (DATABASE_URL, KAFKA_ENABLED, ...)
+
+FROM elixir:1.16.3 AS build
+
+RUN mix local.hex --force && mix local.rebar --force
+
+ENV MIX_ENV=prod
+WORKDIR /app
+
+COPY mix.exs ./
+RUN mix deps.get
+
+COPY config ./config
+COPY lib ./lib
+COPY priv ./priv
+
+RUN mix compile
+
+FROM elixir:1.16.3 AS runtime
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=build /app/deps ./deps
+COPY --from=build /app/_build ./_build
+COPY --from=build /app/config ./config
+COPY --from=build /app/lib ./lib
+COPY --from=build /app/priv ./priv
+COPY mix.exs ./
+
+ENV MIX_ENV=prod
+ENV PORT=4000
+EXPOSE 4000
+
+CMD ["mix", "phx.server"]

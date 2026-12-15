@@ -1,0 +1,28 @@
+# Elixir
+/_build/
+/deps/
+/.elixir_ls/
+/.fetch
+*.beam
+*.ez
+/priv/plts/
+
+# Elixir test artifacts
+/test/coverage/
+
+# Node / web
+web/node_modules/
+web/dist/
+web/coverage/
+*.tsbuildinfo
+
+# Environment files — secrets stay out of the repository
+.env
+.env.local
+.env.*.local
+
+# Editor / OS noise
+.idea/
+.vscode/
+.DS_Store
+*.log

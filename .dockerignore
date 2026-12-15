@@ -1,0 +1,12 @@
+.git
+_build
+deps
+.elixir_ls
+priv/plts
+web/node_modules
+web/dist
+web/coverage
+.env
+.env.*
+*.log
+.DS_Store
