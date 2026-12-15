@@ -6,10 +6,8 @@ defmodule CarePulse.Reports.WorkerTest do
   alias CarePulse.Reports.Storage
 
   setup do
-    # Memory queue/storage adapters are configured in config/test.exs; make
-    # sure the GenServers exist even when the supervisor skipped them.
-    {:ok, _} = start_supervised(Queue.Memory)
-    {:ok, _} = start_supervised(Storage.Memory)
+    # Memory queue/storage adapters are configured in config/test.exs and
+    # started once by test/test_helper.exs (shared across the whole suite).
 
     Application.put_env(:care_pulse, :s3_bucket, "care-pulse-test")
 

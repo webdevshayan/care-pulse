@@ -11,7 +11,10 @@ defmodule CarePulse.Reports.Queue.Memory do
   @behaviour CarePulse.Reports.Queue
 
   def start_link(opts \\ []) do
-    GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+    case GenServer.whereis(__MODULE__) do
+      nil -> GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+      pid -> {:ok, pid}
+    end
   end
 
   @impl true

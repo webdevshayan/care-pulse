@@ -81,12 +81,13 @@ defmodule CarePulse.Reports do
   end
 
   def build_summary(input, %DateTime{} = now) do
+    input = normalize_keys(input)
     appointments = Map.get(input, :appointments, [])
     vitals = Map.get(input, :vitals, [])
     patient = Map.get(input, :patient, %{})
 
     %{
-      patient_name: Map.get(patient, :name) || Map.get(patient, "name"),
+      patient_name: Map.get(patient, :name),
       total_appointments: length(appointments),
       completed_appointments: Enum.count(appointments, &(&1.status == "completed")),
       avg_heart_rate: average_heart_rate(vitals),
@@ -208,7 +209,7 @@ defmodule CarePulse.Reports do
   defp average_heart_rate(vitals) do
     rates =
       for vital <- vitals,
-          rate = Map.get(vital, :heart_rate) || Map.get(vital, "heart_rate"),
+          rate = Map.get(vital, :heart_rate),
           is_number(rate) do
         rate
       end
@@ -222,7 +223,7 @@ defmodule CarePulse.Reports do
   defp minimum_spo2(vitals) do
     readings =
       for vital <- vitals,
-          spo2 = Map.get(vital, :spo2) || Map.get(vital, "spo2"),
+          spo2 = Map.get(vital, :spo2),
           is_number(spo2) do
         spo2
       end
@@ -232,6 +233,19 @@ defmodule CarePulse.Reports do
       readings -> Enum.min(readings)
     end
   end
+
+  # Accepts atom- or string-keyed inputs (Kafka events are string-keyed,
+  # internal callers are atom-keyed) and normalizes recursively to atoms.
+  defp normalize_keys(map) when is_map(map) do
+    Map.new(map, fn {key, value} -> {key_atom(key), normalize_keys(value)} end)
+  end
+
+  defp normalize_keys(list) when is_list(list), do: Enum.map(list, &normalize_keys/1)
+  defp normalize_keys(other), do: other
+
+  defp key_atom(key) when is_atom(key), do: key
+  defp key_atom(key) when is_binary(key), do: String.to_atom(key)
+  defp key_atom(key), do: key
 
   defp report_event(report) do
     %{

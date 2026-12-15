@@ -35,7 +35,7 @@ defmodule CarePulse.Appointments do
   def schedule(attrs, patient_id) do
     with {:ok, patient} <- fetch_patient(patient_id) do
       %Appointment{}
-      |> Appointment.changeset(Map.put(attrs, :patient_id, patient.id))
+      |> Appointment.changeset(Map.put(attrs, "patient_id", patient.id))
       |> Repo.insert()
       |> broadcast_result(:appointment_changed)
     end

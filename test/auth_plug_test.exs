@@ -3,8 +3,6 @@ defmodule CarePulseWeb.Plugs.AuthTest do
   import Plug.Conn
   import Phoenix.ConnTest
 
-  @endpoint CarePulseWeb.Endpoint
-
   alias CarePulse.Token
   alias CarePulseWeb.Plugs.Auth
 
