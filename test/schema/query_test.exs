@@ -35,7 +35,7 @@ defmodule CarePulseWeb.Schema.QueryTest do
       assert {:ok, %{data: data}} = run(doc, %{"id" => patient.id})
       assert data["patient"]["id"] == to_string(patient.id)
       assert [%{"id" => alert_id, "severity" => "critical"}] = data["patient"]["alerts"]
-      assert alert_id == alert.id
+      assert alert_id == to_string(alert.id)
     end
 
     test "missing patient yields a structured error" do

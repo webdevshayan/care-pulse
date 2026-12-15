@@ -31,7 +31,7 @@ defmodule CarePulseWeb.Schema.MutationTest do
 
       assert {:ok, %{errors: [error]}} = run(doc)
       assert error.message =~ "mrn"
-      assert %{field: "mrn"} in (error.details || [])
+      assert Enum.any?(error.details || [], &(&1.field == "mrn"))
     end
   end
 
@@ -128,7 +128,7 @@ defmodule CarePulseWeb.Schema.MutationTest do
       assert {:ok, %{data: %{"requestCareReport" => report}}} = run(doc, %{"patientId" => patient.id})
       assert report["status"] in ["requested", "queued"]
       assert report["patient"]["id"] == to_string(patient.id)
-      assert Reports.get_care_report(report.id)
+      assert Reports.get_care_report(report["id"])
     end
   end
 end

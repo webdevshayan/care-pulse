@@ -1,5 +1,6 @@
 defmodule CarePulse.Reports.WorkerTest do
-  use CarePulse.DataCase, async: true
+  # async: false — the memory queue is shared suite-wide; drain + serialize.
+  use CarePulse.DataCase, async: false
 
   alias CarePulse.Reports
   alias CarePulse.Reports.Queue
@@ -49,6 +50,8 @@ defmodule CarePulse.Reports.WorkerTest do
   end
 
   test "queue memory adapter round-trips a message" do
+    drain_queue()
+
     patient = patient_fixture(%{"name" => "QueueRoundTrip"})
     {:ok, report} = Reports.request(patient.id)
 
@@ -56,6 +59,20 @@ defmodule CarePulse.Reports.WorkerTest do
     assert %{"report_id" => report.id} == Jason.decode!(body)
     assert :ok = Queue.resolve().delete_message(handle)
     assert {:ok, []} = Queue.resolve().receive_message()
+  end
+
+  defp drain_queue do
+    case Queue.resolve().receive_message() do
+      {:ok, []} ->
+        :ok
+
+      {:ok, messages} ->
+        Enum.each(messages, fn %{receipt_handle: handle} ->
+          Queue.resolve().delete_message(handle)
+        end)
+
+        drain_queue()
+    end
   end
 
   test "request/2 returns queued status when the queue integration is disabled" do
