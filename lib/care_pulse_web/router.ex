@@ -9,10 +9,9 @@ defmodule CarePulseWeb.Router do
 
   import Plug.Conn
   import Phoenix.Controller
-  import CORSPlug, only: [cors_plug: 0]
 
   pipeline :api do
-    plug :cors_plug
+    plug CORSPlug
     plug :accepts, ["json"]
     plug CarePulseWeb.Plugs.Auth
   end
