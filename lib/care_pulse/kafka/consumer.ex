@@ -50,6 +50,10 @@ defmodule CarePulse.Kafka.Consumer do
     end
   end
 
+  defp client_config do
+    []
+  end
+
   defp brokers do
     Application.get_env(:care_pulse, :kafka_brokers, "localhost:9092")
     |> String.split(",")
