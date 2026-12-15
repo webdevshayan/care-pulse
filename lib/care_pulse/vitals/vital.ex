@@ -28,8 +28,9 @@ defmodule CarePulse.Vitals.Vital do
 
   # `:utc_datetime` requires whole-second UTC datetimes.
   defp to_utc_seconds(%DateTime{} = dt) do
-    dt = if dt.offset == 0, do: dt, else: DateTime.shift_zone!(dt, "Etc/UTC")
-    DateTime.truncate(dt, :second)
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> DateTime.truncate(:second)
   end
 
   defp to_utc_seconds(other), do: other

@@ -24,7 +24,7 @@ defmodule CarePulse.RuntimeConfig do
   def parse_bool(_other, default), do: default
 
   def parse_port(nil, default), do: default
-  def parse_port(port, _default) do
+  def parse_port(port, default) do
     case Integer.parse(port) do
       {int, ""} when int > 0 -> int
       _ -> default

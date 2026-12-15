@@ -33,8 +33,9 @@ defmodule CarePulse.Appointments.Appointment do
   # `:utc_datetime` requires whole-second UTC datetimes; GraphQL datetime
   # inputs may carry sub-second precision and non-UTC offsets.
   defp to_utc_seconds(%DateTime{} = dt) do
-    dt = if dt.offset == 0, do: dt, else: DateTime.shift_zone!(dt, "Etc/UTC")
-    DateTime.truncate(dt, :second)
+    dt
+    |> DateTime.shift_zone!("Etc/UTC")
+    |> DateTime.truncate(:second)
   end
 
   defp to_utc_seconds(other), do: other
