@@ -35,6 +35,7 @@ config :care_pulse, CarePulse.Repo,
   pool_size: 10
 
 config :care_pulse, CarePulseWeb.Endpoint,
+  adapter: Bandit.PhoenixAdapter,
   url: [host: "localhost"],
   http: [ip: {0, 0, 0, 0}, port: 4000],
   # Long fallback for local development only. Production overrides this from

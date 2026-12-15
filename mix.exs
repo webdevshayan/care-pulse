@@ -36,9 +36,9 @@ defmodule CarePulse.MixProject do
   # KAFKA_ENABLED / REPORTS_ENABLED so tests never need live infrastructure.
   defp deps do
     [
-      # Web framework
+      # Web framework (Bandit: pure-Elixir HTTP/WebSocket server, no ranch/cowboy)
       {:phoenix, "~> 1.7.11"},
-      {:plug_cowboy, "~> 2.7"},
+      {:bandit, "~> 1.5"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
 
       # Persistence
