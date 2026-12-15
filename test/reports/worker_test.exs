@@ -11,8 +11,16 @@ defmodule CarePulse.Reports.WorkerTest do
     # started once by test/test_helper.exs (shared across the whole suite).
 
     Application.put_env(:care_pulse, :s3_bucket, "care-pulse-test")
+    # Re-assert the memory adapters each test: the storage-rejection test
+    # below swaps them and ExUnit may interleave module execution.
+    Application.put_env(:care_pulse, :queue_adapter, CarePulse.Reports.Queue.Memory)
+    Application.put_env(:care_pulse, :storage_adapter, CarePulse.Reports.Storage.Memory)
 
-    on_exit(fn -> Application.delete_env(:care_pulse, :s3_bucket) end)
+    on_exit(fn ->
+      Application.delete_env(:care_pulse, :s3_bucket)
+      Application.put_env(:care_pulse, :queue_adapter, CarePulse.Reports.Queue.Memory)
+      Application.put_env(:care_pulse, :storage_adapter, CarePulse.Reports.Storage.Memory)
+    end)
 
     :ok
   end
@@ -41,12 +49,15 @@ defmodule CarePulse.Reports.WorkerTest do
     patient = patient_fixture(%{"name" => Atom.to_string(test)})
     {:ok, report} = Reports.request(patient.id)
 
-    # No object store reachable: point the adapter at a broken module.
+    # No object store reachable: point the adapter at a broken module, then
+    # restore so later tests (and concurrently running modules) are unaffected.
     Application.put_env(:care_pulse, :storage_adapter, CarePulse.Reports.Storage.Broken)
 
     assert {:error, _reason} = Reports.process(report.id)
 
     assert %{status: "failed"} = Reports.get_care_report(report.id)
+  after
+    Application.put_env(:care_pulse, :storage_adapter, CarePulse.Reports.Storage.Memory)
   end
 
   test "queue memory adapter round-trips a message" do
