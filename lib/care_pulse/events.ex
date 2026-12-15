@@ -12,6 +12,9 @@ defmodule CarePulse.Events do
   """
 
   @pubsub CarePulse.PubSub
+  # The Absinthe subscription registry is started with the endpoint module
+  # (see CarePulse.Application); publish must target the same module.
+  @subscription_pubsub CarePulseWeb.Endpoint
 
   @doc """
   Broadcasts `{event, payload}` on each topic in `topics` and pushes it to
@@ -35,7 +38,7 @@ defmodule CarePulse.Events do
   # is registered for the topic. The rescue keeps events flowing even if the
   # subscription registry has not been started (e.g. minimal embedded setups).
   defp publish_subscription(topic, event, payload) do
-    Absinthe.Subscription.publish(@pubsub, topic, %{event => payload})
+    Absinthe.Subscription.publish(@subscription_pubsub, topic, %{event => payload})
   rescue
     _exception -> :ok
   end

@@ -16,8 +16,10 @@ defmodule CarePulse.Application do
       [
         CarePulse.Repo,
         {Phoenix.PubSub, name: CarePulse.PubSub},
-        {Absinthe.Subscription, CarePulse.PubSub},
-        CarePulseWeb.Endpoint
+        CarePulseWeb.Endpoint,
+        # absinthe_phoenix ~> 2.1: the subscription registry hangs off the
+        # endpoint module (it delegates node_name/0 to the endpoint's PubSub).
+        {Absinthe.Subscription, pubsub: CarePulseWeb.Endpoint}
       ] ++ optional_children()
 
     Supervisor.start_link(children, strategy: :one_for_one, name: CarePulse.Supervisor)
