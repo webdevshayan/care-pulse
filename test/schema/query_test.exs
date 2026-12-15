@@ -33,7 +33,7 @@ defmodule CarePulseWeb.Schema.QueryTest do
       """
 
       assert {:ok, %{data: data}} = run(doc, %{"id" => patient.id})
-      assert data["patient"]["id"] == patient.id
+      assert data["patient"]["id"] == to_string(patient.id)
       assert [%{"id" => alert_id, "severity" => "critical"}] = data["patient"]["alerts"]
       assert alert_id == alert.id
     end
@@ -65,7 +65,7 @@ defmodule CarePulseWeb.Schema.QueryTest do
 
       assert {:ok, %{data: data}} = run(doc, %{"date" => "2026-03-02"})
       ids = Enum.map(data["appointmentsByDay"], & &1["id"])
-      assert appointment.id in ids
+      assert to_string(appointment.id) in ids
     end
   end
 
@@ -84,8 +84,8 @@ defmodule CarePulseWeb.Schema.QueryTest do
 
       assert {:ok, %{data: data}} = run(doc, %{"activeOnly" => true})
       ids = Enum.map(data["alerts"], & &1["id"])
-      assert a1.id in ids
-      refute a2.id in ids
+      assert to_string(a1.id) in ids
+      refute to_string(a2.id) in ids
     end
   end
 

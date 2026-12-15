@@ -51,7 +51,7 @@ defmodule CarePulseWeb.Schema.MutationTest do
                run(doc, %{"patientId" => patient.id, "at" => "2026-03-03T14:30:00Z"})
 
       assert appointment["status"] == "scheduled"
-      assert appointment["patient"]["id"] == patient.id
+      assert appointment["patient"]["id"] == to_string(patient.id)
 
       cancel_doc = """
       mutation Cancel($id: ID!) { cancelAppointment(id: $id) { id status } }
@@ -89,7 +89,7 @@ defmodule CarePulseWeb.Schema.MutationTest do
                run(doc, %{"patientId" => patient.id, "at" => "2026-03-01T10:00:00Z", "hr" => 150, "o2" => 97})
 
       assert alert["severity"] == "high"
-      assert alert["patient"]["id"] == patient.id
+      assert alert["patient"]["id"] == to_string(patient.id)
     end
 
     test "returns null when the reading is within range", %{test: test} do
@@ -127,7 +127,7 @@ defmodule CarePulseWeb.Schema.MutationTest do
 
       assert {:ok, %{data: %{"requestCareReport" => report}}} = run(doc, %{"patientId" => patient.id})
       assert report["status"] in ["requested", "queued"]
-      assert report["patient"]["id"] == patient.id
+      assert report["patient"]["id"] == to_string(patient.id)
       assert Reports.get_care_report(report.id)
     end
   end

@@ -236,6 +236,8 @@ defmodule CarePulse.Reports do
 
   # Accepts atom- or string-keyed inputs (Kafka events are string-keyed,
   # internal callers are atom-keyed) and normalizes recursively to atoms.
+  defp normalize_keys(%_{} = struct), do: struct
+
   defp normalize_keys(map) when is_map(map) do
     Map.new(map, fn {key, value} -> {key_atom(key), normalize_keys(value)} end)
   end
